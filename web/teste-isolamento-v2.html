@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste de isolamento · Folga Certa</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 880px; margin: 24px auto; padding: 0 16px; color: #1a1a1a; }
+  fieldset { margin-bottom: 16px; border: 1px solid #ddd; border-radius: 8px; padding: 12px 16px; }
+  legend { font-weight: 600; padding: 0 6px; }
+  label { display: block; margin: 8px 0 2px; font-size: 14px; }
+  input { width: 100%; padding: 8px; box-sizing: border-box; font-size: 14px; }
+  button { padding: 8px 14px; margin: 10px 8px 0 0; font-size: 14px; cursor: pointer; }
+  pre { background: #f5f5f5; padding: 12px; border-radius: 6px; overflow: auto; font-size: 12px; max-height: 360px; white-space: pre-wrap; }
+  .aviso { color: #8a5a00; font-size: 13px; }
+  #status { font-size: 14px; margin-left: 8px; }
+</style>
+</head>
+<body>
+
+<h2>Teste de isolamento entre empresas</h2>
+<p class="aviso">Use apenas o projeto de teste. As chaves ficam só na memória desta página, não são salvas em lugar nenhum.</p>
+
+<fieldset>
+  <legend>Conexão</legend>
+  <label for="url">URL do projeto</label>
+  <input id="url" placeholder="https://xxxxxxxx.supabase.co">
+  <label for="key">Chave anon (publishable)</label>
+  <input id="key" placeholder="eyJ... ou sb_publishable_...">
+</fieldset>
+
+<fieldset>
+  <legend>Login</legend>
+  <label for="email">E-mail</label>
+  <input id="email" placeholder="empresa.a@teste.com">
+  <label for="senha">Senha</label>
+  <input id="senha" type="password">
+  <button id="btnEntrar">Entrar</button>
+  <button id="btnSair">Sair</button>
+  <span id="status"></span>
+</fieldset>
+
+<fieldset>
+  <legend>Ações com a conta logada</legend>
+  <button id="btnCriarEmpresa">Criar empresa de teste</button>
+  <button id="btnCriarFunc">Criar funcionário de teste</button>
+  <button id="btnLer">Ler tudo que esta conta enxerga</button>
+</fieldset>
+
+<fieldset>
+  <legend>Escala (motor e Edge Function)</legend>
+  <p class="aviso">Crie funcionários na empresa desta conta e gere a escala. Use a conta com plano pago se já tiver mais de uma empresa; caso contrário, a primeira empresa da conta é usada.</p>
+  <label for="pInicio">Início do período</label>
+  <input id="pInicio" value="2027-01-04">
+  <label for="pFim">Fim do período</label>
+  <input id="pFim" value="2027-01-10">
+  <button id="btnCriarFuncs">Criar 4 funcionários de teste</button>
+  <button id="btnGerar">Gerar escala</button>
+  <button id="btnLerEscala">Ler itens da última escala</button>
+</fieldset>
+
+<fieldset>
+  <legend>Teste negativo: tentar acessar empresa de outra conta</legend>
+  <p class="aviso">Logue como a conta B e cole aqui o ID de uma empresa criada pela conta A (aparece no retorno de "Ler tudo" da conta A, campo <code>empresas.id</code>).</p>
+  <label for="idAlvo">ID da empresa alvo</label>
+  <input id="idAlvo" placeholder="uuid da empresa da conta A">
+  <button id="btnInvadir">Tentar ler e gravar na empresa alvo</button>
+</fieldset>
+
+<pre id="saida">aguardando…</pre>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  let sb = null;
+  const $ = (id) => document.getElementById(id);
+  const mostrar = (titulo, dados) => {
+    $('saida').textContent = titulo + '\n' + JSON.stringify(dados, null, 2);
+  };
+  const erroTexto = (e) => (e ? e.message || JSON.stringify(e) : null);
+  const exigeLogin = () => {
+    if (!sb) { alert('Entre com uma conta primeiro.'); return false; }
+    return true;
+  };
+
+  $('btnEntrar').onclick = async () => {
+    // aceita a URL com ou sem /rest/v1/ no final
+    const url = $('url').value.trim().replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '');
+    const key = $('key').value.trim();
+    if (!url || !key) { alert('Preencha a URL e a chave anon.'); return; }
+
+    // persistSession: false evita que a sessão de A fique guardada quando você trocar para B
+    sb = supabase.createClient(url, key, { auth: { persistSession: false } });
+
+    const { data, error } = await sb.auth.signInWithPassword({
+      email: $('email').value.trim(),
+      password: $('senha').value,
+    });
+    if (error) {
+      sb = null;
+      $('status').textContent = 'Erro: ' + error.message;
+      return;
+    }
+    $('status').textContent = 'Logado como ' + data.user.email + ' (id ' + data.user.id.slice(0, 8) + '…)';
+  };
+
+  $('btnSair').onclick = async () => {
+    if (sb) await sb.auth.signOut();
+    sb = null;
+    $('status').textContent = 'Deslogado.';
+  };
+
+  $('btnCriarEmpresa').onclick = async () => {
+    if (!exigeLogin()) return;
+    const { data, error } = await sb.rpc('criar_empresa', {
+      p_nome: 'Teste ' + $('email').value.trim(),
+    });
+    mostrar('criar_empresa', { empresa_id: data, erro: erroTexto(error) });
+  };
+
+  $('btnCriarFunc').onclick = async () => {
+    if (!exigeLogin()) return;
+    const { data: empresas, error: erroLista } = await sb.from('empresas').select('id, nome').limit(1);
+    if (erroLista || !empresas || empresas.length === 0) {
+      mostrar('criar funcionário', { erro: erroTexto(erroLista) || 'Esta conta não enxerga nenhuma empresa.' });
+      return;
+    }
+    const { data, error } = await sb.from('funcionarios')
+      .insert({ empresa_id: empresas[0].id, nome: 'Funcionário de ' + $('email').value.trim() })
+      .select();
+    mostrar('criar funcionário', { empresa: empresas[0].nome, inserido: data, erro: erroTexto(error) });
+  };
+
+  const primeiraEmpresa = async () => {
+    const { data, error } = await sb.from('empresas').select('id, nome').limit(1);
+    if (error || !data || data.length === 0) {
+      mostrar('empresa', { erro: erroTexto(error) || 'Esta conta não tem empresa. Crie uma primeiro.' });
+      return null;
+    }
+    return data[0];
+  };
+
+  $('btnCriarFuncs').onclick = async () => {
+    if (!exigeLogin()) return;
+    const empresa = await primeiraEmpresa();
+    if (!empresa) return;
+    const nomes = ['Ana (teste)', 'Bruno (teste)', 'Carla (teste)', 'Diego (teste)'];
+    const { data, error } = await sb.from('funcionarios')
+      .insert(nomes.map((nome) => ({ empresa_id: empresa.id, nome, tipo_jornada: 'padrao' })))
+      .select('id, nome');
+    mostrar('criar funcionários', { empresa: empresa.nome, criados: data, erro: erroTexto(error) });
+  };
+
+  $('btnGerar').onclick = async () => {
+    try {
+      if (!exigeLogin()) return;
+      mostrar('gerar escala', 'gerando… aguarde');
+
+      const empresa = await primeiraEmpresa();
+      if (!empresa) return;
+
+      const { data: sessao } = await sb.auth.getSession();
+      const token = sessao?.session?.access_token;
+      if (!token) {
+        mostrar('gerar escala', { erro: 'Sessão sem token. Saia e entre de novo.' });
+        return;
+      }
+      const url = $('url').value.trim().replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '');
+
+      const resposta = await fetch(`${url}/functions/v1/gerarEscala`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': $('key').value.trim(),
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          empresa_id: empresa.id,
+          periodo_inicio: $('pInicio').value.trim(),
+          periodo_fim: $('pFim').value.trim(),
+          data_referencia: $('pInicio').value.trim(),
+        }),
+      });
+      const texto = await resposta.text();
+      let corpo;
+      try { corpo = JSON.parse(texto); } catch { corpo = { resposta_bruta: texto }; }
+      mostrar('gerar escala', { status: resposta.status, ...corpo });
+    } catch (e) {
+      mostrar('gerar escala', { erro_no_navegador: e.message || String(e) });
+    }
+  };
+
+  $('btnLerEscala').onclick = async () => {
+    if (!exigeLogin()) return;
+    const { data: escala, error: erroE } = await sb.from('escalas')
+      .select('id, periodo_inicio, periodo_fim, gerada_em')
+      .order('gerada_em', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (erroE || !escala) {
+      mostrar('última escala', { erro: erroTexto(erroE) || 'Nenhuma escala encontrada.' });
+      return;
+    }
+    const { data: itens, error: erroI } = await sb.from('escala_itens')
+      .select('data, funcionario_id, tipo, horas')
+      .eq('escala_id', escala.id)
+      .order('data');
+    mostrar('última escala', { escala, itens_linhas: itens ? itens.length : null, itens, erro: erroTexto(erroI) });
+  };
+
+  $('btnInvadir').onclick = async () => {
+    if (!exigeLogin()) return;
+    // remove aspas, espaços e qualquer caractere que não seja parte de um UUID
+    const alvo = $('idAlvo').value.replace(/[^0-9a-fA-F-]/g, '');
+    const formatoUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!formatoUuid.test(alvo)) {
+      alert('ID inválido. Um ID completo tem 36 caracteres, no formato 8-4-4-4-12. Copie de novo.');
+      return;
+    }
+
+    // 1. tentar ler a empresa alvo: esperado = nenhuma linha
+    const { data: lidas, error: erroLer } = await sb.from('empresas').select('*').eq('id', alvo);
+
+    // 2. tentar gravar um funcionário nela: esperado = erro de RLS
+    const { data: gravadas, error: erroGravar } = await sb.from('funcionarios')
+      .insert({ empresa_id: alvo, nome: 'Tentativa de acesso indevido' })
+      .select();
+
+    mostrar('teste negativo', {
+      leitura: { linhas: lidas ? lidas.length : null, erro: erroTexto(erroLer), resultado_esperado: 'linhas: 0' },
+      gravacao: { inserido: gravadas, erro: erroTexto(erroGravar), resultado_esperado: 'erro de row-level security' },
+    });
+  };
+
+  $('btnLer').onclick = async () => {
+    if (!exigeLogin()) return;
+    const tabelas = ['empresas', 'empresa_membros', 'setores', 'funcionarios', 'escalas', 'escala_itens'];
+    const resultado = {};
+    for (const t of tabelas) {
+      const { data, error } = await sb.from(t).select('*');
+      resultado[t] = error
+        ? { erro: error.message }
+        : { linhas: data.length, dados: data };
+    }
+    mostrar('o que esta conta enxerga', resultado);
+  };
+</script>
+</body>
+</html>

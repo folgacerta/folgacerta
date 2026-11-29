@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folga Certa · Escala</title>
+<style>
+  :root {
+    --trab: #e6f4ea; --trab-borda: #7bbf8e;
+    --folga: #fff3cd; --folga-borda: #d4a72c;
+    --dom: #fde2e2; --dom-borda: #d97a7a;
+    --texto: #1d1d1f; --suave: #6b6b70; --erro: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--texto); background: #f7f7f8; }
+
+  header { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid #e5e5e5;
+           padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; }
+  #acoes { display: none; gap: 8px; }
+
+  main { max-width: 1120px; margin: 0 auto; padding: 12px 16px 60px; }
+  .aviso { font-size: 14px; color: var(--suave); margin: 4px 0 10px; }
+  fieldset { background: #fff; border: 1px solid #e5e5e5; border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; }
+  legend { font-weight: 600; padding: 0 6px; }
+
+  button { font: inherit; cursor: pointer; border: 1px solid #c9c9cd; background: #fff; color: var(--texto);
+           border-radius: 10px; padding: 8px 12px; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.primaria { background: #1d6b3a; border-color: #1d6b3a; color: #fff; }
+
+  input, select { font: inherit; padding: 8px 10px; border: 1px solid #c9c9cd; border-radius: 8px; background: #fff; }
+  label { font-size: 14px; }
+
+  #login { display: none; max-width: 360px; margin: 48px auto; background: #fff; padding: 20px; border-radius: 14px; border: 1px solid #e5e5e5; }
+  #login input { width: 100%; margin: 4px 0 12px; font-size: 16px; }
+  #conteudo { display: none; }
+
+  .alerta { background: #fff1f0; border: 1px solid #f5c2bd; color: var(--erro); padding: 10px 12px; border-radius: 10px; margin: 0 0 8px; font-size: 14px; }
+  .alerta.info { background: #eef6ff; border-color: #b6d4fe; color: #1f4e8c; }
+
+  .legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; margin: 6px 0 12px; }
+  .legenda i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1px solid; vertical-align: -2px; margin-right: 5px; }
+
+  button.trab { background: var(--trab); border-color: var(--trab-borda); }
+  button.folga { background: var(--folga); border-color: var(--folga-borda); }
+  button.dom { background: var(--dom); border-color: var(--dom-borda); }
+  .longo { display: inline; }
+  .curto { display: none; }
+
+  /* desktop: tabela */
+  #grade table { width: 100%; border-collapse: separate; border-spacing: 6px; }
+  #grade th { font-size: 13px; font-weight: 600; color: var(--suave); text-align: center; padding: 4px; }
+  #grade th small { font-weight: 400; }
+  #grade td.nome { font-weight: 600; font-size: 14px; white-space: nowrap; width: 170px; }
+  #grade td.dia button { width: 100%; min-height: 46px; font-size: 13px; font-weight: 600; }
+  #grade td.horas { text-align: center; font-weight: 600; font-size: 13px; }
+  #grade tfoot td { font-size: 12px; color: var(--suave); text-align: center; }
+  #grade tfoot td.nome { text-align: left; font-weight: 600; }
+
+  /* celular: cartões */
+  #cartoes { display: none; }
+  .cartao { background: #fff; border: 1px solid #e5e5e5; border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+  .cartao h3 { margin: 0 0 8px; font-size: 16px; display: flex; justify-content: space-between; gap: 8px; }
+  .sem-label { font-size: 12px; color: var(--suave); margin: 8px 0 4px; }
+  .semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .semana button { width: 100%; min-height: 56px; padding: 6px 0; font-size: 12px; font-weight: 600; line-height: 1.25; }
+
+  /* equipe e turnos */
+  .linha-equipe { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f0f0f0; flex-wrap: wrap; }
+  .linha-equipe:last-child { border-bottom: none; }
+  .form-equipe { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 10px; }
+  .form-equipe label { display: flex; flex-direction: column; gap: 4px; }
+
+  @media (max-width: 720px) {
+    #grade { display: none; }
+    #cartoes { display: block; }
+    .longo { display: none; }
+    .curto { display: inline; }
+    .semana button { font-size: 11px; }
+  }
+
+  #toast { display: none; position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+           background: #1d1d1f; color: #fff; padding: 12px 16px; border-radius: 10px; font-size: 14px;
+           max-width: calc(100% - 32px); z-index: 10; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Folga Certa · Escala</h1>
+  <div id="acoes">
+    <button id="btnAtualizar">Atualizar</button>
+    <button id="btnSair">Sair</button>
+  </div>
+</header>
+
+<main>
+  <section id="login">
+    <h2 style="margin-top:0">Entrar</h2>
+    <label for="email">E-mail</label>
+    <input id="email" type="email" autocomplete="username">
+    <label for="senha">Senha</label>
+    <input id="senha" type="password" autocomplete="current-password">
+    <button id="btnEntrar" class="primaria" style="width:100%">Entrar</button>
+    <p id="erroLogin" class="aviso" style="color:var(--erro)"></p>
+    <p class="aviso">Ainda não tem conta? <a href="cadastro.html">Criar conta com e-mail da empresa</a></p>
+  </section>
+
+  <section id="conteudo">
+    <div id="seletorEmpresa" style="display:none;margin-bottom:12px">
+      <label>Empresa
+        <select id="selEmpresa" style="min-width:240px"></select>
+      </label>
+    </div>
+
+    <fieldset>
+      <legend>Gerar escala</legend>
+      <div class="form-equipe">
+        <label>Início da semana (segunda)
+          <input id="dataInicio" type="date">
+        </label>
+        <button id="btnGerar" class="primaria">Gerar escala da semana</button>
+      </div>
+      <p class="aviso" style="margin:0">A escala gerada substitui a visualização. As escalas anteriores continuam guardadas.</p>
+    </fieldset>
+
+    <p id="periodo" class="aviso"></p>
+    <div id="alertas"></div>
+
+    <div class="legenda">
+      <span><i style="background:var(--trab);border-color:var(--trab-borda)"></i>Trabalha</span>
+      <span><i style="background:var(--folga);border-color:var(--folga-borda)"></i>Folga</span>
+      <span><i style="background:var(--dom);border-color:var(--dom-borda)"></i>Folga no domingo</span>
+      <span class="aviso" style="margin:0">Toque em um dia para trocar. Com turnos, cada toque passa ao turno seguinte e, no fim, à folga.</span>
+    </div>
+
+    <div id="grade"></div>
+    <div id="cartoes"></div>
+
+    <fieldset style="margin-top:18px">
+      <legend>Configurações da empresa</legend>
+      <div class="form-equipe">
+        <label>Pessoas trabalhando por dia, no mínimo
+          <input id="cfgMinimo" type="number" min="0" max="50" value="1" style="width:120px">
+        </label>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;margin:8px 0">
+        <input id="cfgDomingo" type="checkbox" checked>
+        Dar preferência a folga no domingo, dividindo entre a equipe
+      </label>
+      <label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0">
+        <input id="cfgTurnos" type="checkbox" style="margin-top:3px">
+        <span>Esta empresa trabalha com turnos (madrugada, manhã, tarde, noite).
+          A escala garante 11h de descanso entre turnos seguidos da mesma pessoa.</span>
+      </label>
+      <label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0">
+        <input id="cfgLiminar" type="checkbox" style="margin-top:3px">
+        <span>Usar a liminar de 8h24 por dia para quem trabalha 5 dias.
+          <strong>É uma decisão provisória, ainda não julgada.</strong>
+          Ative só com a orientação do jurídico da empresa.</span>
+      </label>
+      <button id="btnSalvarCfg" class="primaria">Salvar configurações</button>
+      <p class="aviso" style="margin:8px 0 0">As mudanças valem a partir da próxima escala gerada.</p>
+    </fieldset>
+
+    <fieldset style="margin-top:18px">
+      <legend>Turnos</legend>
+      <p class="aviso" style="margin-top:0">Os turnos só entram na escala se a opção de turnos estiver marcada nas configurações.</p>
+      <div id="listaTurnos"></div>
+      <div class="form-equipe" style="margin-top:10px">
+        <label>Nome
+          <input id="novoTurnoNome" placeholder="Ex.: Noite">
+        </label>
+        <label>Início
+          <input id="novoTurnoInicio" type="time">
+        </label>
+        <label>Fim
+          <input id="novoTurnoFim" type="time">
+        </label>
+        <button id="btnAddTurno" class="primaria">Adicionar turno</button>
+      </div>
+      <p class="aviso" style="margin:8px 0 0">Turno que passa da meia-noite (ex.: 22:00 a 06:00) é aceito. Alterar ou remover turnos vale a partir da próxima escala gerada.</p>
+    </fieldset>
+
+    <fieldset style="margin-top:18px">
+      <legend>Equipe</legend>
+      <div class="form-equipe">
+        <label>Nome
+          <input id="novoNome" placeholder="Nome da pessoa">
+        </label>
+        <label>Dias de trabalho por semana
+          <select id="novoDias">
+            <option value="5" selected>5 (padrão 5x2)</option>
+            <option value="4">4</option>
+            <option value="3">3</option>
+            <option value="2">2</option>
+            <option value="1">1</option>
+          </select>
+        </label>
+        <button id="btnAdicionar" class="primaria">Adicionar</button>
+      </div>
+      <div id="equipe"></div>
+      <p class="aviso" style="margin:8px 0 0">Mudar os dias de trabalho vale a partir da próxima escala gerada.</p>
+    </fieldset>
+
+    <fieldset style="margin-top:18px">
+      <legend>Nova empresa</legend>
+      <p class="aviso" style="margin-top:0">No plano gratuito, a conta tem uma empresa. Para cadastrar outra, é preciso o plano pago.</p>
+      <div class="form-equipe">
+        <label>Nome da empresa
+          <input id="novaEmpNome" placeholder="Nome da empresa">
+        </label>
+        <label>CNPJ (opcional)
+          <input id="novaEmpDoc" placeholder="Somente números" inputmode="numeric">
+        </label>
+        <button id="btnNovaEmp" class="primaria">Cadastrar empresa</button>
+      </div>
+    </fieldset>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // Chave publishable do projeto. A secret nunca vai aqui.
+  const SUPABASE_URL = 'https://vcemrmwkvwobfcnsiubg.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_i0neGZHk1jsKdly0qSHtug_ssA2FM9H';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const $ = (id) => document.getElementById(id);
+  const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  const DIAS_LONGOS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+  const MS = 86_400_000;
+  const INTERJORNADA_MIN = 11 * 60;
+  // Quantas pessoas precisam trabalhar em cada dia. Vem da configuração da empresa.
+  let minimoPorDia = 1;
+  let configuracao = { minimo_por_dia: 1, preferir_folga_domingo: true, usar_liminar_8h24: false, usa_turnos: false };
+
+  let empresa = null;
+  let empresas = [];        // todas as empresas que a conta acessa
+  let funcionarios = [];
+  let turnos = [];          // todos os turnos da empresa (inclusive desativados, para ler escalas antigas)
+  let dias = [];
+  let itens = [];
+  let mapa = new Map();
+  let horasPadrao = 8;
+
+  const escapar = (s) => String(s).replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const addDias = (iso, n) => new Date(new Date(iso + 'T00:00:00Z').getTime() + n * MS).toISOString().slice(0, 10);
+  const dowDe = (iso) => new Date(iso + 'T00:00:00Z').getUTCDay();
+  const segundaDe = (iso) => { const w = dowDe(iso); return addDias(iso, w === 0 ? -6 : 1 - w); };
+  const diasEntre = (ini, fim) => { const out = []; for (let d = ini; d <= fim; d = addDias(d, 1)) out.push(d); return out; };
+  const brData = (iso) => `${iso.slice(8)}/${iso.slice(5, 7)}`;
+  const funcionarioDe = (fid) => funcionarios.find((f) => f.id === fid);
+  const nomeDe = (fid) => funcionarioDe(fid)?.nome ?? 'Pessoa';
+  const diasDeTrabalho = (fid) => funcionarioDe(fid)?.dias_trabalho_semana ?? 5;
+  const diasDaSemana = (semana) => dias.filter((d) => segundaDe(d) === semana);
+
+  // Turnos: minutos e janelas absolutas (para calcular descanso entre dias)
+  const hhmmParaMin = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; };
+  const hora = (s) => String(s).slice(0, 5);
+  const turnoPorId = (id) => turnos.find((t) => t.id === id);
+  const turnosAtivos = () => turnos.filter((t) => t.ativo);
+  const duracaoTurno = (t) => (((hhmmParaMin(t.fim) - hhmmParaMin(t.inicio)) + 1440) % 1440) || 1440;
+  const janela = (iso, t) => {
+    const ini = Math.round(Date.parse(iso + 'T00:00:00Z') / MS) * 1440 + hhmmParaMin(t.inicio);
+    return { ini, fim: ini + duracaoTurno(t) };
+  };
+  const descansoEntre = (isoA, tA, isoB, tB) => janela(isoB, tB).ini - janela(isoA, tA).fim;
+  const itemTurno = (t) => ({ tipo: 'trabalho', horas: duracaoTurno(t) / 60, turno_id: t.id, inicio: t.inicio, fim: t.fim });
+  const itemFolga = (data) => ({ tipo: dowDe(data) === 0 ? 'folga_domingo' : 'folga', horas: 0, turno_id: null, inicio: null, fim: null });
+
+  function proximaSegunda() {
+    const hoje = new Date();
+    const delta = ((8 - hoje.getDay()) % 7) || 7;
+    const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + delta);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  let toastTimer;
+  function avisar(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (t.style.display = 'none'), 4000);
+  }
+
+  // Regras em linguagem simples. Semanas incompletas (início ou fim do período) não são validadas.
+  function validarSemana(fid, semana, mudanca = null) {
+    const diasSem = diasDaSemana(semana);
+    if (diasSem.length < 7) return null;
+
+    let folgas = 0;
+    for (const d of diasSem) {
+      const it = mudanca && mudanca.data === d ? mudanca : mapa.get(`${fid}|${d}`);
+      if (!it) return null;
+      if (it.tipo !== 'trabalho') folgas++;
+    }
+
+    const esperado = 7 - diasDeTrabalho(fid);
+    if (folgas !== esperado) {
+      const nome = nomeDe(fid);
+      return `${nome} ficaria com ${folgas} folga${folgas === 1 ? '' : 's'} nesta semana. Para ${diasDeTrabalho(fid)} dia(s) de trabalho, são exatamente ${esperado}.`;
+    }
+    return null;
+  }
+
+  function validarDia(data, fid, mudanca) {
+    const trabalhando = funcionarios.filter((f) => {
+      const it = f.id === fid ? mudanca : mapa.get(`${f.id}|${data}`);
+      return it?.tipo === 'trabalho';
+    }).length;
+    if (trabalhando < minimoPorDia) {
+      return `Não dá para deixar ${DIAS_LONGOS[dowDe(data)]} ${brData(data)} sem ninguém trabalhando. Precisa de pelo menos ${minimoPorDia} pessoa.`;
+    }
+    return null;
+  }
+
+  function msgInterjornada(nome, tA, isoA, tB, isoB, descanso) {
+    const horas = Math.max(0, Math.floor(descanso / 60));
+    return `${nome} teria só ${horas}h de descanso entre o turno ${tA.nome} de ${DIAS_LONGOS[dowDe(isoA)]} e o turno ${tB.nome} de ${DIAS_LONGOS[dowDe(isoB)]}. São precisas 11h.`;
+  }
+
+  // Confere o turno novo contra o dia anterior e o dia seguinte da mesma pessoa.
+  function conflitoInterjornada(fid, data, t) {
+    const nome = nomeDe(fid);
+    const antISO = addDias(data, -1);
+    const ant = mapa.get(`${fid}|${antISO}`);
+    const tAnt = ant?.tipo === 'trabalho' && ant.turno_id ? turnoPorId(ant.turno_id) : null;
+    if (tAnt) {
+      const d = descansoEntre(antISO, tAnt, data, t);
+      if (d < INTERJORNADA_MIN) return msgInterjornada(nome, tAnt, antISO, t, data, d);
+    }
+    const proxISO = addDias(data, 1);
+    const prox = mapa.get(`${fid}|${proxISO}`);
+    const tProx = prox?.tipo === 'trabalho' && prox.turno_id ? turnoPorId(prox.turno_id) : null;
+    if (tProx) {
+      const d = descansoEntre(data, t, proxISO, tProx);
+      if (d < INTERJORNADA_MIN) return msgInterjornada(nome, t, data, tProx, proxISO, d);
+    }
+    return null;
+  }
+
+  function problemas() {
+    const msgs = new Set();
+    const semanas = [...new Set(dias.map(segundaDe))];
+    for (const f of funcionarios) {
+      for (const s of semanas) {
+        const m = validarSemana(f.id, s);
+        if (m) msgs.add(m);
+      }
+    }
+    if (funcionarios.length === 0) return [];
+
+    for (const d of dias) {
+      const trabalhando = funcionarios.filter((f) => mapa.get(`${f.id}|${d}`)?.tipo === 'trabalho').length;
+      if (trabalhando < minimoPorDia) {
+        const quando = `${DIAS_LONGOS[dowDe(d)]} ${brData(d)}`;
+        msgs.add(trabalhando === 0
+          ? `Ninguém trabalha em ${quando}.`
+          : `Em ${quando} só ${trabalhando} trabalha${trabalhando === 1 ? '' : 'm'}, e o mínimo é ${minimoPorDia}.`);
+      }
+    }
+
+    // Descanso entre turnos seguidos (só dias trabalhados com turno)
+    for (const f of funcionarios) {
+      for (const d of dias) {
+        const a = mapa.get(`${f.id}|${d}`);
+        const proxISO = addDias(d, 1);
+        const b = mapa.get(`${f.id}|${proxISO}`);
+        if (a?.tipo !== 'trabalho' || b?.tipo !== 'trabalho' || !a.turno_id || !b.turno_id) continue;
+        const tA = turnoPorId(a.turno_id);
+        const tB = turnoPorId(b.turno_id);
+        if (!tA || !tB) continue;
+        const desc = descansoEntre(d, tA, proxISO, tB);
+        if (desc < INTERJORNADA_MIN) msgs.add(msgInterjornada(f.nome, tA, d, tB, proxISO, desc));
+      }
+    }
+    return [...msgs];
+  }
+
+  const horasDe = (fid) => dias.reduce((soma, d) => soma + (mapa.get(`${fid}|${d}`)?.horas ?? 0), 0);
+  const trabalhandoDia = (d) =>
+    funcionarios.filter((f) => mapa.get(`${f.id}|${d}`)?.tipo === 'trabalho').length;
+
+  function rotulo(tipo) {
+    if (tipo === 'trabalho') return { cls: 'trab', longo: 'Trabalha', curto: 'Trab.' };
+    if (tipo === 'folga_domingo') return { cls: 'dom', longo: 'Folga (dom.)', curto: 'Folga' };
+    return { cls: 'folga', longo: 'Folga', curto: 'Folga' };
+  }
+
+  function botaoDia(fid, d) {
+    const it = mapa.get(`${fid}|${d}`);
+    if (!it) return '<button disabled>—</button>';
+    const r = rotulo(it.tipo);
+    const t = it.tipo === 'trabalho' && it.turno_id ? turnoPorId(it.turno_id) : null;
+    const longo = t ? `${escapar(t.nome)} ${hora(t.inicio)}–${hora(t.fim)}` : r.longo;
+    const curto = t ? escapar(t.nome) : r.curto;
+    return `<button class="${r.cls}" data-f="${fid}" data-d="${d}">` +
+      `<span class="longo">${longo}</span><span class="curto">${curto}</span></button>`;
+  }
+
+  function renderGrade() {
+    const cabecalho = dias.map((d) => `<th>${DIAS[dowDe(d)]}<br><small>${brData(d)}</small></th>`).join('');
+    const linhas = funcionarios.map((f) =>
+      `<tr><td class="nome">${escapar(f.nome)}</td>` +
+      dias.map((d) => `<td class="dia">${botaoDia(f.id, d)}</td>`).join('') +
+      `<td class="horas">${horasDe(f.id)}h</td></tr>`).join('');
+    const rodape = dias.map((d) => `<td>${trabalhandoDia(d)} trab.</td>`).join('');
+
+    $('grade').innerHTML =
+      `<table><thead><tr><th class="nome">Pessoa</th>${cabecalho}<th>Total</th></tr></thead>` +
+      `<tbody>${linhas}</tbody>` +
+      `<tfoot><tr><td class="nome">Trabalhando</td>${rodape}<td></td></tr></tfoot></table>`;
+  }
+
+  function renderCartoes() {
+    const semanas = [...new Set(dias.map(segundaDe))];
+    $('cartoes').innerHTML = funcionarios.map((f) => {
+      const blocos = semanas.map((s) =>
+        `<div class="sem-label">Semana de ${brData(s)}</div>` +
+        `<div class="semana">${diasDaSemana(s).map((d) => botaoDia(f.id, d)).join('')}</div>`).join('');
+      return `<div class="cartao"><h3><span>${escapar(f.nome)}</span><span>${horasDe(f.id)}h</span></h3>${blocos}</div>`;
+    }).join('');
+  }
+
+  function renderConfig() {
+    $('cfgMinimo').value = configuracao.minimo_por_dia;
+    $('cfgDomingo').checked = configuracao.preferir_folga_domingo;
+    $('cfgTurnos').checked = !!configuracao.usa_turnos;
+    $('cfgLiminar').checked = configuracao.usar_liminar_8h24;
+  }
+
+  async function carregarConfig() {
+    const { data } = await sb.from('configuracoes')
+      .select('minimo_por_dia, preferir_folga_domingo, usar_liminar_8h24, usa_turnos')
+      .eq('empresa_id', empresa.id)
+      .maybeSingle();
+    if (data) configuracao = data;
+    minimoPorDia = configuracao.minimo_por_dia;
+    renderConfig();
+  }
+
+  async function salvarConfig() {
+    if (!empresa) { avisar('Conta sem empresa.'); return; }
+    const minimo = Number($('cfgMinimo').value);
+    if (!Number.isInteger(minimo) || minimo < 0 || minimo > 50) {
+      avisar('O mínimo precisa ser um número entre 0 e 50.');
+      return;
+    }
+    const nova = {
+      empresa_id: empresa.id,
+      minimo_por_dia: minimo,
+      preferir_folga_domingo: $('cfgDomingo').checked,
+      usa_turnos: $('cfgTurnos').checked,
+      usar_liminar_8h24: $('cfgLiminar').checked,
+      atualizado_em: new Date().toISOString(),
+    };
+    const { error } = await sb.from('configuracoes').upsert(nova);
+    if (error) { avisar('Não foi possível salvar: ' + error.message); return; }
+
+    configuracao = nova;
+    minimoPorDia = minimo;
+    avisar('Configurações salvas. Gere a escala de novo para aplicar.');
+    renderTudo();
+  }
+
+  function renderTurnos() {
+    const ativos = turnosAtivos();
+    if (ativos.length === 0) {
+      $('listaTurnos').innerHTML = '<p class="aviso">Nenhum turno cadastrado ainda.</p>';
+      return;
+    }
+    $('listaTurnos').innerHTML = ativos.map((t) =>
+      `<div class="linha-equipe"><span><strong>${escapar(t.nome)}</strong> · ${hora(t.inicio)} às ${hora(t.fim)}` +
+      ` <span class="aviso" style="margin:0">(${duracaoTurno(t) / 60}h)</span></span>` +
+      `<button data-rt="${t.id}">Remover</button></div>`).join('');
+  }
+
+  async function adicionarTurno() {
+    if (!empresa) { avisar('Conta sem empresa.'); return; }
+    const nome = $('novoTurnoNome').value.trim();
+    const inicio = $('novoTurnoInicio').value;
+    const fim = $('novoTurnoFim').value;
+    if (!nome || !inicio || !fim) { avisar('Informe nome, início e fim do turno.'); return; }
+    if (inicio === fim) { avisar('Início e fim não podem ser iguais.'); return; }
+
+    const { error } = await sb.from('turnos').insert({ empresa_id: empresa.id, nome, inicio, fim });
+    if (error) { avisar('Não foi possível cadastrar o turno: ' + error.message); return; }
+
+    $('novoTurnoNome').value = '';
+    $('novoTurnoInicio').value = '';
+    $('novoTurnoFim').value = '';
+    avisar(`Turno ${nome} cadastrado.`);
+    await carregar();
+  }
+
+  async function removerTurno(id) {
+    // Não apaga: marca como inativo, para as escalas antigas continuarem legíveis.
+    const { error } = await sb.from('turnos').update({ ativo: false }).eq('id', id);
+    if (error) { avisar('Não foi possível remover: ' + error.message); return; }
+    avisar('Turno removido. Vale a partir da próxima escala.');
+    await carregar();
+  }
+
+  // Empresa lembrada neste navegador (só preferência de tela, o acesso é controlado pelo RLS).
+  function lerEmpresaLembrada() {
+    try { return localStorage.getItem('folgacerta.empresa'); } catch (e) { return null; }
+  }
+
+  function renderSeletorEmpresa() {
+    $('seletorEmpresa').style.display = empresas.length > 1 ? 'block' : 'none';
+    $('selEmpresa').innerHTML = empresas.map((e) =>
+      `<option value="${e.id}" ${e.id === empresa.id ? 'selected' : ''}>${escapar(e.nome)}</option>`).join('');
+  }
+
+  async function trocarEmpresa(id) {
+    empresa = empresas.find((e) => e.id === id) ?? empresa;
+    try { localStorage.setItem('folgacerta.empresa', empresa.id); } catch (e) { /* sem armazenamento: segue normal */ }
+    await carregar();
+  }
+
+  // Turnos que a pessoa pode fazer: null = qualquer turno; lista = só os marcados.
+  // origem: 'turno' (marcou/desmarcou um turno) ou 'qualquer' (marcou/desmarcou "qualquer turno").
+  async function salvarTurnosPessoa(fid, origem) {
+    const linha = document.querySelector(`input[data-tq="${fid}"]`).closest('.linha-equipe');
+    let qualquer = linha.querySelector(`input[data-tq="${fid}"]`).checked;
+    let escolhidos = [...linha.querySelectorAll(`input[data-tp="${fid}"]:checked`)].map((i) => i.value);
+    if (origem === 'turno') {
+      qualquer = false; // escolher um turno restringe a pessoa
+      if (escolhidos.length === 0) {
+        avisar('Marque pelo menos um turno, ou marque "Pode fazer qualquer turno".');
+        renderEquipe();
+        return;
+      }
+    } else if (!qualquer) {
+      escolhidos = turnosAtivos().map((t) => t.id); // começa com todos e o usuário desmarca os que não pode
+    }
+    const valor = qualquer ? null : escolhidos;
+    const { error } = await sb.from('funcionarios').update({ turnos_permitidos: valor }).eq('id', fid);
+    if (error) { avisar('Não foi possível salvar: ' + error.message); renderEquipe(); return; }
+    const f = funcionarioDe(fid);
+    if (f) f.turnos_permitidos = valor;
+    avisar(`${nomeDe(fid)}: turnos atualizados. Vale a partir da próxima escala.`);
+    renderTudo();
+    renderEquipe();
+  }
+
+  function renderEquipe() {
+    if (funcionarios.length === 0) {
+      $('equipe').innerHTML = '<p class="aviso">Nenhuma pessoa cadastrada ainda.</p>';
+      return;
+    }
+    $('equipe').innerHTML = funcionarios.map((f) => {
+      const opcoes = [5, 4, 3, 2, 1].map((n) =>
+        `<option value="${n}" ${n === f.dias_trabalho_semana ? 'selected' : ''}>${n}</option>`).join('');
+      // Só aparece quando a empresa marca "trabalha com turnos" (lê o estado atual da caixa).
+      const ativos = $('cfgTurnos').checked ? turnosAtivos() : [];
+      const restrito = Array.isArray(f.turnos_permitidos);
+      const turnosHtml = ativos.length === 0 ? '' :
+        `<div style="width:100%;margin-top:4px">` +
+        `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-tq="${f.id}" ${restrito ? '' : 'checked'}> Pode fazer qualquer turno</label>` +
+        `<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:4px">` +
+        ativos.map((t) =>
+          `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-tp="${f.id}" value="${t.id}" ` +
+          `${restrito && f.turnos_permitidos.includes(t.id) ? 'checked' : ''}> ` +
+          `${escapar(t.nome)} (${hora(t.inicio)}–${hora(t.fim)})</label>`).join('') +
+        `</div></div>`;
+      return `<div class="linha-equipe"><span>${escapar(f.nome)}</span>` +
+        `<label>Dias de trabalho <select data-dt="${f.id}">${opcoes}</select></label>${turnosHtml}</div>`;
+    }).join('');
+  }
+
+  function renderTudo() {
+    const ps = problemas();
+    $('alertas').innerHTML = ps.length
+      ? ps.map((p) => `<div class="alerta">${escapar(p)}</div>`).join('')
+      : '<div class="alerta info">Nenhum problema nesta escala.</div>';
+    renderGrade();
+    renderCartoes();
+  }
+
+  async function alternar(fid, data) {
+    const atual = mapa.get(`${fid}|${data}`);
+    if (!atual) return;
+
+    const ativos = turnosAtivos();
+    const usaTurnos = !!configuracao.usa_turnos && ativos.length > 0;
+
+    // Ciclo: folga -> turno 1 -> ... -> turno n -> folga. Sem turnos: folga <-> trabalho.
+    let novo;
+    if (atual.tipo !== 'trabalho') {
+      novo = usaTurnos
+        ? itemTurno(ativos[0])
+        : { tipo: 'trabalho', horas: horasPadrao, turno_id: null, inicio: null, fim: null };
+    } else if (usaTurnos) {
+      const idx = ativos.findIndex((t) => t.id === atual.turno_id);
+      novo = idx + 1 < ativos.length ? itemTurno(ativos[idx + 1]) : itemFolga(data);
+    } else {
+      novo = itemFolga(data);
+    }
+
+    const mudanca = { ...atual, ...novo };
+    const erro = validarSemana(fid, segundaDe(data), mudanca) ||
+      (novo.tipo !== 'trabalho' ? validarDia(data, fid, mudanca) : null) ||
+      (novo.tipo === 'trabalho' && novo.turno_id ? conflitoInterjornada(fid, data, turnoPorId(novo.turno_id)) : null);
+    if (erro) {
+      avisar(erro);
+      return;
+    }
+
+    const anterior = { tipo: atual.tipo, horas: atual.horas, turno_id: atual.turno_id, inicio: atual.inicio, fim: atual.fim };
+    Object.assign(atual, novo);
+    renderTudo();
+
+    const { error } = await sb.from('escala_itens').update(novo).eq('id', atual.id);
+    if (error) {
+      Object.assign(atual, anterior);
+      renderTudo();
+      avisar('Não foi possível salvar a mudança. Tente de novo.');
+    }
+  }
+
+  function mostrarVazio(msg) {
+    dias = [];
+    mapa = new Map();
+    $('periodo').textContent = msg;
+    $('alertas').innerHTML = '';
+    $('grade').innerHTML = '';
+    $('cartoes').innerHTML = '';
+  }
+
+  async function carregar() {
+    const { data: emps, error: erroEmp } = await sb.from('empresas').select('id, nome').order('nome');
+    if (erroEmp || !emps?.length) {
+      empresas = [];
+      $('seletorEmpresa').style.display = 'none';
+      mostrarVazio('Sua conta ainda não tem empresa cadastrada.');
+      return;
+    }
+    empresas = emps;
+    const lembrada = lerEmpresaLembrada();
+    empresa = emps.find((e) => e.id === lembrada) ?? emps[0];
+    renderSeletorEmpresa();
+    await carregarConfig();
+
+    const { data: ts } = await sb.from('turnos')
+      .select('id, nome, inicio, fim, ativo')
+      .eq('empresa_id', empresa.id)
+      .order('inicio');
+    turnos = ts ?? [];
+    renderTurnos();
+
+    const { data: fs } = await sb.from('funcionarios')
+      .select('id, nome, dias_trabalho_semana, turnos_permitidos')
+      .eq('empresa_id', empresa.id)
+      .eq('ativo', true)
+      .order('nome');
+    funcionarios = fs ?? [];
+    renderEquipe();
+
+    const { data: esc } = await sb.from('escalas')
+      .select('id, periodo_inicio, periodo_fim, gerada_em')
+      .eq('empresa_id', empresa.id)
+      .order('gerada_em', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (!esc) {
+      mostrarVazio(`${empresa.nome}: nenhuma escala gerada ainda. Escolha a data de início e clique em "Gerar escala da semana".`);
+      return;
+    }
+
+    const { data: its } = await sb.from('escala_itens')
+      .select('id, funcionario_id, data, tipo, horas, turno_id, inicio, fim')
+      .eq('escala_id', esc.id);
+    itens = its ?? [];
+
+    dias = diasEntre(esc.periodo_inicio, esc.periodo_fim);
+    mapa = new Map(itens.map((i) => [`${i.funcionario_id}|${i.data}`, i]));
+    horasPadrao = itens.find((i) => i.tipo === 'trabalho')?.horas ?? 8;
+
+    $('periodo').textContent =
+      `${empresa.nome} · de ${brData(esc.periodo_inicio)} a ${brData(esc.periodo_fim)}`;
+    renderTudo();
+  }
+
+  async function gerarEscalaAgora() {
+    if (!empresa) { avisar('Conta sem empresa.'); return; }
+    const inicio = $('dataInicio').value;
+    if (!inicio) { avisar('Escolha a data de início da semana.'); return; }
+
+    const { data: sessao } = await sb.auth.getSession();
+    const token = sessao?.session?.access_token;
+
+    $('btnGerar').disabled = true;
+    try {
+      const resp = await fetch(`${SUPABASE_URL}/functions/v1/gerarEscala`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_KEY,
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          empresa_id: empresa.id,
+          periodo_inicio: inicio,
+          periodo_fim: addDias(inicio, 6),
+          data_referencia: inicio,
+        }),
+      });
+      const corpo = await resp.json().catch(() => ({}));
+      if (resp.status === 201) {
+        avisar('Escala gerada.');
+        await carregar();
+      } else {
+        avisar(corpo.erro || corpo.message || `Não foi possível gerar a escala (${resp.status}).`);
+      }
+    } catch (e) {
+      avisar('Sem conexão com o servidor. Tente de novo.');
+    } finally {
+      $('btnGerar').disabled = false;
+    }
+  }
+
+  async function adicionarPessoa() {
+    if (!empresa) { avisar('Conta sem empresa.'); return; }
+    const nome = $('novoNome').value.trim();
+    const dias_trabalho_semana = Number($('novoDias').value);
+    if (!nome) { avisar('Informe o nome da pessoa.'); return; }
+
+    const { error } = await sb.from('funcionarios').insert({
+      empresa_id: empresa.id,
+      nome,
+      dias_trabalho_semana,
+      tipo_jornada: 'padrao',
+    });
+    if (error) { avisar('Não foi possível cadastrar: ' + error.message); return; }
+
+    $('novoNome').value = '';
+    $('novoDias').value = '5';
+    avisar(`${nome} cadastrado com ${dias_trabalho_semana} dia(s) de trabalho.`);
+    await carregar();
+  }
+
+  function mostrarTela(logado) {
+    $('login').style.display = logado ? 'none' : 'block';
+    $('conteudo').style.display = logado ? 'block' : 'none';
+    $('acoes').style.display = logado ? 'flex' : 'none';
+  }
+
+  async function iniciar() {
+    const { data } = await sb.auth.getSession();
+    if (!data.session) { mostrarTela(false); return; }
+    mostrarTela(true);
+    if (!$('dataInicio').value) $('dataInicio').value = proximaSegunda();
+    await carregar();
+  }
+
+  $('btnEntrar').onclick = async () => {
+    $('erroLogin').textContent = '';
+    const { error } = await sb.auth.signInWithPassword({
+      email: $('email').value.trim(),
+      password: $('senha').value,
+    });
+    if (error) { $('erroLogin').textContent = 'E-mail ou senha incorretos.'; return; }
+    $('senha').value = '';
+    iniciar();
+  };
+
+  $('btnSair').onclick = async () => { await sb.auth.signOut(); mostrarTela(false); };
+  $('btnAtualizar').onclick = () => carregar();
+  $('btnGerar').onclick = () => gerarEscalaAgora();
+  $('btnAdicionar').onclick = () => adicionarPessoa();
+  $('btnSalvarCfg').onclick = () => salvarConfig();
+  $('btnAddTurno').onclick = () => adicionarTurno();
+  $('btnNovaEmp').onclick = () => criarEmpresa();
+
+  async function criarEmpresa() {
+    const nome = $('novaEmpNome').value.trim();
+    const doc = $('novaEmpDoc').value.replace(/\D/g, '') || null;
+    if (!nome) { avisar('Informe o nome da empresa.'); return; }
+
+    const { data: novaId, error } = await sb.rpc('criar_empresa', { p_nome: nome, p_documento: doc });
+    if (error) { avisar(error.message); return; }
+
+    $('novaEmpNome').value = '';
+    $('novaEmpDoc').value = '';
+    try { localStorage.setItem('folgacerta.empresa', novaId); } catch (e) { /* segue sem lembrar */ }
+    avisar(`Empresa ${nome} cadastrada.`);
+    await carregar();
+  }
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-f]');
+    if (b) { alternar(b.dataset.f, b.dataset.d); return; }
+    const r = e.target.closest('button[data-rt]');
+    if (r) removerTurno(r.dataset.rt);
+  });
+
+  $('selEmpresa').onchange = (e) => trocarEmpresa(e.target.value);
+  $('cfgTurnos').onchange = () => renderEquipe();
+
+  document.addEventListener('change', async (e) => {
+    const tp = e.target.closest('input[data-tq], input[data-tp]');
+    if (tp) { salvarTurnosPessoa(tp.dataset.tq || tp.dataset.tp, tp.dataset.tq ? 'qualquer' : 'turno'); return; }
+    const s = e.target.closest('select[data-dt]');
+    if (!s) return;
+    const fid = s.dataset.dt;
+    const dias_novo = Number(s.value);
+    const { error } = await sb.from('funcionarios').update({ dias_trabalho_semana: dias_novo }).eq('id', fid);
+    if (error) { avisar('Não foi possível salvar: ' + error.message); return; }
+    const f = funcionarioDe(fid);
+    if (f) f.dias_trabalho_semana = dias_novo;
+    avisar(`${nomeDe(fid)}: agora ${dias_novo} dia(s) por semana. Vale a partir da próxima escala.`);
+    renderTudo();
+  });
+
+  iniciar();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "folga-certa-engine",
+  "version": "0.1.0",
+  "description": "Motor de escalas 5x2 (EC 141/2026). Sem dependências.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

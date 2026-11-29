@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folga Certa · Criar conta</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --verde: #0b84c8; --texto: #0f172a; --suave: #5b6478; --erro: #b42318; --borda: #e2e8f0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--texto); background: #f7f7f8; }
+  main { max-width: 400px; margin: 40px auto; padding: 0 16px; }
+  .card { background: #fff; border: 1px solid var(--borda); border-radius: 14px; padding: 22px; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  p.aviso { font-size: 14px; color: var(--suave); margin: 4px 0 14px; }
+  label { display: block; font-size: 14px; margin-bottom: 12px; }
+  input { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 16px; padding: 10px; border: 1px solid #c9c9cd; border-radius: 8px; }
+  button { font: inherit; width: 100%; background: var(--verde); color: #fff; border: 0; border-radius: 10px; padding: 12px; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  .erro { color: var(--erro); font-size: 14px; min-height: 20px; margin: 8px 0 0; }
+  .ok { background: #e6f4ea; border-radius: 10px; padding: 12px; font-size: 15px; }
+  a { color: var(--verde); }
+</style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <h1>Criar conta</h1>
+    <p class="aviso">Use o e-mail da sua empresa. Depois de criar a conta, você cadastra a empresa dentro do sistema.</p>
+
+    <form id="form">
+      <label>E-mail corporativo
+        <input id="email" type="email" autocomplete="email" required>
+      </label>
+      <label>Senha (mínimo 8 caracteres)
+        <input id="senha" type="password" autocomplete="new-password" minlength="8" required>
+      </label>
+      <button id="btn" type="submit">Criar conta</button>
+      <p id="erro" class="erro"></p>
+    </form>
+
+    <div id="ok" class="ok" style="display:none"></div>
+    <p class="aviso" style="margin-top:14px">Já tem conta? <a href="escala.html">Entrar</a></p>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // Chave publishable do projeto. A secret nunca vai aqui.
+  const SUPABASE_URL = 'https://vcemrmwkvwobfcnsiubg.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_i0neGZHk1jsKdly0qSHtug_ssA2FM9H';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const $ = (id) => document.getElementById(id);
+
+  // Provedores pessoais. Bloqueio na tela; o banco continua valendo para quem contornar.
+  const PESSOAIS = new Set([
+    'gmail.com', 'googlemail.com', 'hotmail.com', 'outlook.com', 'live.com', 'msn.com',
+    'yahoo.com', 'yahoo.com.br', 'icloud.com', 'me.com', 'bol.com.br', 'uol.com.br',
+    'terra.com.br', 'ig.com.br', 'globo.com', 'proton.me', 'protonmail.com',
+  ]);
+
+  $('form').onsubmit = async (e) => {
+    e.preventDefault();
+    $('erro').textContent = '';
+    const email = $('email').value.trim().toLowerCase();
+    const senha = $('senha').value;
+
+    const dominio = email.split('@')[1] ?? '';
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(email)) { $('erro').textContent = 'Informe um e-mail válido.'; return; }
+    if (PESSOAIS.has(dominio)) {
+      $('erro').textContent = 'Use o e-mail corporativo da sua empresa. Provedores pessoais (Gmail, Hotmail etc.) não são aceitos.';
+      return;
+    }
+    if (senha.length < 8) { $('erro').textContent = 'A senha precisa ter pelo menos 8 caracteres.'; return; }
+
+    $('btn').disabled = true;
+    const { data, error } = await sb.auth.signUp({
+      email,
+      password: senha,
+      options: { emailRedirectTo: new URL('escala.html', location.href).href },
+    });
+    $('btn').disabled = false;
+
+    if (error) { $('erro').textContent = error.message; return; }
+
+    $('form').style.display = 'none';
+    const ok = $('ok');
+    ok.style.display = 'block';
+    if (data.session) {
+      ok.innerHTML = 'Conta criada. <a href="escala.html">Continuar</a> para cadastrar sua empresa.';
+    } else {
+      ok.innerHTML = `Enviamos um link de confirmação para <strong></strong>. Confirme o e-mail e depois <a href="escala.html">entre aqui</a>.`;
+      ok.querySelector('strong').textContent = email;
+    }
+  };
+</script>
+</body>
+</html>
