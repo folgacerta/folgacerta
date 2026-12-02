@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folga Certa · Escala 5x2 sem planilha e sem erro de descanso</title>
+<meta name="description" content="Monte a escala 5x2 da sua equipe sem planilha. O Folga Certa garante folgas corretas, 11h de descanso entre turnos e avisa antes de virar problema trabalhista.">
+<link rel="canonical" href="https://SEU-USUARIO.github.io/folgacerta/">
+<meta property="og:title" content="Folga Certa · Escala 5x2 sem planilha">
+<meta property="og:description" content="Escala de folgas e turnos que respeita a lei 5x2 e o descanso entre jornadas. Feito para quem monta escala todo mês à mão.">
+<meta property="og:type" content="website">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Folga Certa",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Web",
+  "description": "Software de escala de folgas e turnos para empresas, com regras da jornada 5x2 e descanso entre jornadas.",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BRL", "description": "Plano gratuito para uma empresa com até 10 funcionários" }
+}
+</script>
+<style>
+  :root {
+    --verde: #0b84c8;        /* azul principal (botões, links) */
+    --navy: #0f172a;         /* barra escura ao rolar */
+    --rosa: #e11d48;         /* detalhe de marca */
+    --verde-claro: #e8f4fb;
+    --texto: #0f172a; --suave: #5b6478; --borda: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--texto); background: #fff; line-height: 1.55; }
+  a { color: var(--verde); }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 16px; }
+  #topo { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid var(--borda);
+          transition: background .25s, border-color .25s; }
+  #topo.rolado { background: var(--navy); border-bottom-color: transparent; }
+  .cab { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; flex-wrap: wrap; gap: 10px; }
+  #topo .marca { transition: color .25s; }
+  #topo.rolado .marca { color: #fff; }
+  #topo.rolado .btn.sec { background: transparent; color: #fff; border-color: #fff; }
+  #topo.rolado .btn { background: var(--verde); }
+  .dot { color: var(--rosa); }
+  .marca { font-weight: 700; font-size: 18px; text-decoration: none; color: var(--texto); }
+  .btn { display: inline-block; background: var(--verde); color: #fff; padding: 12px 18px; border-radius: 10px; text-decoration: none; font-weight: 600; }
+  .btn.sec { background: #fff; color: var(--verde); border: 1px solid var(--verde); }
+  h1 { font-size: 34px; line-height: 1.2; margin: 28px 0 14px; }
+  h2 { font-size: 24px; margin: 40px 0 12px; }
+  h3 { font-size: 17px; margin: 0 0 6px; }
+  p.lead { font-size: 18px; color: var(--suave); margin: 0 0 22px; }
+  .cta { display: flex; gap: 10px; flex-wrap: wrap; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 10px; }
+  .card { border: 1px solid var(--borda); border-radius: 14px; padding: 16px; }
+  .dor { background: #fff8f0; border-color: #f3dcc0; }
+  .destaque { background: var(--verde-claro); border-radius: 14px; padding: 22px; margin: 36px 0; }
+  ul { padding-left: 20px; }
+  li { margin: 6px 0; }
+  footer { border-top: 1px solid var(--borda); margin-top: 48px; padding: 20px 0 40px; font-size: 14px; color: var(--suave); }
+  @media (max-width: 600px) { h1 { font-size: 27px; } h2 { font-size: 21px; } }
+</style>
+</head>
+<body>
+
+<header id="topo">
+  <div class="wrap cab">
+    <a class="marca" href="index.html">Folga Certa<span class="dot">.</span></a>
+    <nav class="cta">
+      <a class="btn sec" href="escala.html">Entrar</a>
+      <a class="btn" href="cadastro.html">Criar conta grátis</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <main>
+    <h1>Escala 5x2 da sua equipe sem planilha e sem erro de descanso</h1>
+    <p class="lead">Você monta a escala do mês inteiro em minutos. O sistema confere folgas, cobertura do dia e as 11 horas de descanso entre turnos antes de você publicar.</p>
+    <div class="cta">
+      <a class="btn" href="cadastro.html">Criar conta com e-mail da empresa</a>
+      <a class="btn sec" href="#como-funciona">Ver como funciona</a>
+    </div>
+
+    <h2>Você ainda monta a escala assim?</h2>
+    <div class="cards">
+      <div class="card dor">
+        <h3>Planilha que quebra no primeiro imprevisto</h3>
+        <p>Uma falta ou troca obriga a refazer tudo. Ninguém sabe se a folga do domingo bateu com a lei.</p>
+      </div>
+      <div class="card dor">
+        <h3>Motorista que sai da madrugada e entra cedo</h3>
+        <p>Quem fez o turno da noite volta no turno da manhã sem descanso. O risco é trabalhista e de segurança.</p>
+      </div>
+      <div class="card dor">
+        <h3>Ninguém sabe a regra vigente</h3>
+        <p>Com a mudança para a escala 5x2 e as discussões sobre a jornada diária, o RH fica tentando acompanhar o que vale em cada data.</p>
+      </div>
+    </div>
+
+    <h2 id="como-funciona">Como o Folga Certa resolve</h2>
+    <div class="cards">
+      <div class="card">
+        <h3>Escala da semana em um clique</h3>
+        <p>Escolha a segunda-feira de início e gere a escala. Você ajusta um dia tocando nele, e o sistema confere tudo na hora.</p>
+      </div>
+      <div class="card">
+        <h3>Regras da sua empresa</h3>
+        <p>Mínimo de pessoas por dia, preferência por folga no domingo, dias de trabalho por pessoa e turnos permitidos por funcionário.</p>
+      </div>
+      <div class="card">
+        <h3>Descanso entre turnos garantido</h3>
+        <p>Entre dois turnos seguidos da mesma pessoa, o sistema exige pelo menos 11 horas de descanso e avisa quando não é possível.</p>
+      </div>
+      <div class="card">
+        <h3>Funciona no celular</h3>
+        <p>O gestor vê e ajusta a escala pelo celular, em cartões por pessoa, ou pelo computador, em uma grade completa.</p>
+      </div>
+    </div>
+
+    <div class="destaque">
+      <h2 style="margin-top:0">Sem risco de dados entre empresas</h2>
+      <p style="margin-bottom:0">Cada empresa vê apenas os próprios dados. A proteção é feita no banco de dados, não só na tela, então o que é de outra empresa não aparece nem por acidente.</p>
+    </div>
+
+    <h2>Para quem é</h2>
+    <ul>
+      <li>Empresas de transporte, logística, segurança, saúde e varejo com escala por turno.</li>
+      <li>Times pequenos e médios que hoje controlam folgas em planilha ou caderno.</li>
+      <li>RH e gestores que precisam provar que a escala segue a lei.</li>
+    </ul>
+
+    <h2>Preço</h2>
+    <p>Plano gratuito para uma empresa com até 10 funcionários, sem cartão de crédito. Para mais empresas ou mais pessoas, fale com a gente: configuramos as regras específicas do seu negócio junto com você.</p>
+
+    <h2>Uma observação importante</h2>
+    <p>O Folga Certa aplica as regras de jornada vigentes e deixa claro quando uma regra ainda é provisória ou depende de acordo coletivo. A decisão sobre o uso de regras provisórias é da empresa, com orientação do seu jurídico. Esta ferramenta não substitui a consultoria trabalhista.</p>
+
+    <div class="cta" style="margin-top:28px">
+      <a class="btn" href="cadastro.html">Criar conta grátis</a>
+    </div>
+  </main>
+
+  <footer>
+    <p>Folga Certa · Escala de folgas e turnos para empresas.</p>
+  </footer>
+</div>
+
+<script>
+  // Barra vira escura ao rolar a página, como no site da Vecta.
+  const topo = document.getElementById('topo');
+  const aoRolar = () => topo.classList.toggle('rolado', window.scrollY > 40);
+  window.addEventListener('scroll', aoRolar, { passive: true });
+  aoRolar();
+</script>
+
+</body>
+</html>
